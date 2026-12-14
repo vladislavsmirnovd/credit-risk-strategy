@@ -1,0 +1,5 @@
+bucket,start_actual_pct,forecast_pct,actual_pct,error_pp,naive_error_pp
+Current,85.957,85.331,77.273,8.058,8.683
+30-60,12.743,11.996,21.183,-9.188,-8.44
+90+,1.3,2.673,1.543,1.13,-0.243
+90+ ever Jul–Sep,1.3,2.673,3.137,-0.464,-1.837

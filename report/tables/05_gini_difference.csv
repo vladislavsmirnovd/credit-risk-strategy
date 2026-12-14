@@ -1,0 +1,2 @@
+gini_diff_challenger_minus_scorecard,ci_low,ci_high,share_of_resamples_challenger_better,ci_excludes_zero,calibration_no_worse,best_iteration,replace_scorecard
+0.04997419800253167,0.046849350999594724,0.05310239992343467,1.0,True,True,302,True

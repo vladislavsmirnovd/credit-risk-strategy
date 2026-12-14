@@ -1,0 +1,124 @@
+# All assumptions and paths for the credit risk strategy study.
+# Every number used in the analysis that is not estimated from data lives here.
+
+random_seed: 42
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  lc_raw_file: data/raw/accepted_2007_to_2018Q4.csv.gz
+  uci_raw_file: data/raw/uci_default_credit_card.parquet
+  loans_parquet: data/processed/loans.parquet
+  sql_dir: sql
+  figures_dir: report/figures
+  tables_dir: report/tables
+
+data:
+  kaggle_dataset: wordsforthewise/lending-club
+  kaggle_file: accepted_2007_to_2018Q4.csv.gz
+  uci_id: 350
+  term_months: 36
+  issue_start: "2012-01-01"
+  issue_end: "2015-12-31"
+  dev_years: [2012, 2013, 2014]
+  oot_years: [2015]
+  bad_statuses:
+    - "Charged Off"
+    - "Default"
+    - "Does not meet the credit policy. Status:Charged Off"
+  good_statuses:
+    - "Fully Paid"
+    - "Does not meet the credit policy. Status:Fully Paid"
+
+features:
+  # Known at application. int_rate / grade / sub_grade are LC's own pricing:
+  # excluded from the scorecard, used only in the adverse-selection stage.
+  allowed:
+    - loan_amnt
+    - int_rate
+    - grade
+    - sub_grade
+    - emp_length
+    - home_ownership
+    - annual_inc
+    - verification_status
+    - purpose
+    - addr_state
+    - dti
+    - delinq_2yrs
+    - fico_range_low
+    - fico_range_high
+    - inq_last_6mths
+    - open_acc
+    - pub_rec
+    - revol_bal
+    - revol_util
+    - total_acc
+    - mort_acc
+    - pub_rec_bankruptcies
+    - credit_hist_months   # derived from earliest_cr_line at issue date
+  pricing:
+    - int_rate
+    - grade
+    - sub_grade
+  # Only known after issue: may be used for outcomes, never as features.
+  leakage:
+    - total_pymnt
+    - total_pymnt_inv
+    - total_rec_prncp
+    - total_rec_int
+    - total_rec_late_fee
+    - recoveries
+    - collection_recovery_fee
+    - last_pymnt_d
+    - last_pymnt_amnt
+    - next_pymnt_d
+    - out_prncp
+    - out_prncp_inv
+    - last_credit_pull_d
+    - last_fico_range_high
+    - last_fico_range_low
+    - debt_settlement_flag
+  leakage_prefixes:
+    - hardship_
+    - settlement_
+
+roll_rates:
+  buckets: ["Current", "30", "60", "90+"]
+
+scorecard:
+  min_iv: 0.02
+  max_woe_corr: 0.7
+  base_points: 600
+  base_odds: 50        # good:bad odds at base points
+  pdo: 20              # points to double the odds
+  n_bootstrap: 1000
+
+challenger:
+  valid_year: 2014     # time-based fold for early stopping
+  learning_rate: 0.03
+  num_leaves: 31
+  min_child_samples: 200
+  n_estimators: 3000
+  early_stopping_rounds: 100
+
+stability:
+  n_bins: 10
+  share_floor: 0.0001
+  stable_below: 0.10
+  monitor_below: 0.25
+
+npv:
+  discount_rate_annual: 0.08
+  acquisition_cost_per_loan: 150
+  lgd_floor: 0.6
+  recovery_delay_months: 5
+  approval_step: 0.05
+  sensitivity_shift: 0.20
+  curve_rates: [0.04, 0.05, 0.06, 0.08]   # costs of funds drawn in the headline NPV-curve chart
+
+adverse_selection:
+  n_rate_groups: 3          # int_rate terciles inside each score decile
+  fit_sample: dev           # the price coefficient is estimated on 2012-14; 2015 only replicates it
+
+n_bootstrap: 1000

@@ -1,0 +1,21 @@
+variable,iv,n_bins,status
+fico_range_high,0.13616412552804946,17,|corr WoE| 1.00 with fico_range_low
+fico_range_low,0.13616412552804946,17,selected
+annual_inc,0.08906725698405532,16,selected
+dti,0.04906528445706438,15,selected
+mort_acc,0.04455570546002284,7,selected
+home_ownership,0.03900637977115424,3,selected
+inq_last_6mths,0.028437300763773175,5,selected
+revol_util,0.02197105125671848,14,selected
+purpose,0.02164270020848575,6,selected
+credit_hist_months,0.021250412476780525,13,selected
+revol_bal,0.019086245507658632,12,IV < 0.02
+emp_length,0.01745747394860101,4,IV < 0.02
+addr_state,0.015305129708648616,20,IV < 0.02
+total_acc,0.009866978192634785,10,IV < 0.02
+verification_status,0.009213306744201077,3,IV < 0.02
+pub_rec,0.002082992693934577,3,IV < 0.02
+pub_rec_bankruptcies,0.0014572290399463808,2,IV < 0.02
+delinq_2yrs,0.0012113313007918963,4,IV < 0.02
+loan_amnt,0.0005608968155124044,2,IV < 0.02
+open_acc,0.0004677813209020176,5,IV < 0.02

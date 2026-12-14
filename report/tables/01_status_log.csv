@@ -1,0 +1,7 @@
+loan_status,n_rows,outcome_class
+Fully Paid,506760,good
+Charged Off,82728,bad
+Current,72,dropped
+Late (31-120 days),61,dropped
+In Grace Period,9,dropped
+Late (16-30 days),5,dropped

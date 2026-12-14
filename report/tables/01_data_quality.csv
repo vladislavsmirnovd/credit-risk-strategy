@@ -1,0 +1,17 @@
+,value
+n_loans,589488.0
+id_null,0.0
+installment_null,0.0
+funded_null,0.0
+dti_null,2.0
+revol_util_null,300.0
+mort_acc_null,6025.0
+pub_rec_bankruptcies_null,0.0
+credit_hist_null,0.0
+emp_length_null,35330.0
+bad_no_payment,424.0
+bad_nonpositive_ead,2.0
+bad_lgd_null,2.0
+mean_lgd_bad,0.8908
+mean_mob_at_default,18.04
+mean_realised_profit,1041.23

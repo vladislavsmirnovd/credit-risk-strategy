@@ -1,0 +1,5 @@
+model,sample,corr_score_rate
+scorecard,dev,-0.6134324783953682
+scorecard,oot,-0.5826487871179231
+challenger,dev,-0.6099704554801361
+challenger,oot,-0.6039946098554695

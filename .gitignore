@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.ipynb_checkpoints/
+
+# raw and processed data are never committed
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# credentials
+kaggle.json
+.env
+
+# private working notes (kept locally, not published)
+DEVLOG.md
+CONSTITUTION.md
+CLAUDE.md
+docs/EXPLAINED_RU.md
+.claude/

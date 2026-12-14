@@ -1,0 +1,17 @@
+model,assumption,shift,value,best_approval_rate,best_total_enpv,change_in_best_enpv,enpv_approve_all
+scorecard,Discount rate,-20%,0.064,0.9,24576139.199302062,24576139.199302062,21269179.61612655
+scorecard,Discount rate,+20%,0.096,0.0,0.0,0.0,-143488357.77863458
+scorecard,LGD,-20%,0.7113745522219777,0.0,0.0,0.0,-27375829.44326666
+scorecard,LGD,+20%,1.0,0.0,0.0,0.0,-84283594.40733963
+scorecard,Acquisition cost,-20%,120.0,0.0,0.0,0.0,-53950162.4911006
+scorecard,Acquisition cost,+20%,180.0,0.0,0.0,0.0,-70931722.49109937
+scorecard,PD level (extra),-20%,0.8,0.0,0.0,0.0,-24694908.76988642
+scorecard,PD level (extra),+20%,1.2,0.0,0.0,0.0,-100186976.21231267
+challenger,Discount rate,-20%,0.064,0.85,10725536.12992961,10725536.12992961,3184444.9074795265
+challenger,Discount rate,+20%,0.096,0.0,0.0,0.0,-160292906.5809471
+challenger,LGD,-20%,0.7113745522219777,0.0,0.0,0.0,-41665711.81919807
+challenger,LGD,+20%,1.0,0.0,0.0,0.0,-103672916.0691239
+challenger,Acquisition cost,-20%,120.0,0.0,0.0,0.0,-71382189.26774502
+challenger,Acquisition cost,+20%,180.0,0.0,0.0,0.0,-88363749.2677441
+challenger,PD level (extra),-20%,0.8,0.0,0.0,0.0,-38640530.19120235
+challenger,PD level (extra),+20%,1.2,0.0,0.0,0.0,-121105408.34428556
