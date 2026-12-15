@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 .DEFAULT_GOAL := all
 
-.PHONY: all venv data sample test clean sample_analysis vintages roll_rates scorecard challenger stability npv adverse_selection
+.PHONY: all venv data sample test clean sample_analysis vintages roll_rates scorecard challenger stability npv adverse_selection dashboard
 
 VENV_STAMP := .venv/.installed
 
@@ -19,7 +19,7 @@ sample: data
 	$(PY) -m src.pipeline sample
 
 # single stages (each needs the ones before it to have run once)
-sample_analysis vintages roll_rates scorecard challenger stability npv adverse_selection: venv
+sample_analysis vintages roll_rates scorecard challenger stability npv adverse_selection dashboard: venv
 	$(PY) -m src.pipeline $@
 
 test: venv

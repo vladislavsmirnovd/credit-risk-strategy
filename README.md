@@ -9,8 +9,9 @@
   <img alt="Python 3.11" src="https://img.shields.io/badge/python-3.11-3776AB">
   <img alt="DuckDB SQL" src="https://img.shields.io/badge/SQL-DuckDB-FFF000">
   <img alt="LightGBM" src="https://img.shields.io/badge/model-LightGBM%20%2B%20scorecard-2370cd">
-  <img alt="tests" src="https://img.shields.io/badge/tests-26%20passed-0aac23">
+  <img alt="tests" src="https://img.shields.io/badge/tests-28%20passed-0aac23">
   <img alt="reproducible" src="https://img.shields.io/badge/make%20all-reproducible-555555">
+  <a href="https://vladislavsmirnovd.github.io/credit-risk-strategy/"><img alt="live dashboard" src="https://img.shields.io/badge/dashboard-live-f47230"></a>
 </p>
 
 > **The 2015 loans returned 4.4% a year after losses, so lending into them pays only if money costs less than
@@ -46,6 +47,44 @@ best policy is to approve 65%. At 5%, it is 40%. From 6% upwards, every cut-off 
 own expectations are too generous because risk rose in 2015 after it was fitted; see the story below.</sub>
 
 📄 **[Two-page memo to the risk committee](report/memo.md)** · 📝 **[Plain-language notes on every method](NOTES.md)**
+
+---
+
+## Try it: interactive dashboard
+
+<p align="center">
+  <a href="https://vladislavsmirnovd.github.io/credit-risk-strategy/"><b>▶ Open the live dashboard</b></a> · runs in the browser, no install · English / Русский · light / dark
+</p>
+
+<p align="center">
+  <a href="https://vladislavsmirnovd.github.io/credit-risk-strategy/"><img src="docs/img/dashboard_cutoff.png" width="900"
+     alt="Dashboard: approval cut-off simulator with cost-of-funds and approval sliders, KPI tiles, NPV curve and return by score band"></a>
+</p>
+
+Move the **cost of funds** and the **approval rate**, switch between LightGBM and the scorecard, stress PD, LGD and
+acquisition cost. NPV is recomputed in the browser from the 2015 loans' cash flows, so every number matches the study
+(the build checks this to within $200 on a $3.6bn book).
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>Scorecard calculator</b>: build an applicant, see the points, the probability of default and the decision.<br><br>
+      <img src="docs/img/dashboard_score.png" alt="Scorecard calculator"></td>
+    <td width="50%" valign="top"><b>Roll-rate simulator</b>: transition matrix, months-ahead forecast and expected loss with your LGD.<br><br>
+      <img src="docs/img/dashboard_roll.png" alt="Roll-rate simulator"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Models & stability</b>: Gini with intervals, calibration, default level vs forecast and PSI by quarter.<br><br>
+      <img src="docs/img/dashboard_models.png" alt="Models and stability"></td>
+    <td width="50%" valign="top"><b>Price vs risk</b>: default by score decile and rate tercile, odds ratios across specifications.<br><br>
+      <img src="docs/img/dashboard_price.png" alt="Price vs risk"></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Russian version, dark mode</b></summary>
+<br>
+<img src="docs/img/dashboard_cutoff_ru_dark.png" alt="Dashboard in Russian, dark mode">
+</details>
 
 ---
 
@@ -97,7 +136,7 @@ flowchart LR
     S --> N[7 · NPV<br>cut-off by<br>cost of funds]
     L --> N
     N --> X[8 · Price vs risk<br>adverse selection]
-    X --> M[/Memo · README/]
+    X --> M[/Memo · README ·<br>live dashboard/]
 ```
 
 | Step | Question | Key result |
@@ -152,10 +191,10 @@ Requirements: Python 3.11 (or [uv](https://github.com/astral-sh/uv)) and a Kaggl
 peak RAM about 2 GB.
 
 ```bash
-make all            # venv + pinned packages, download data, run tests, run all eight steps
+make all            # venv + pinned packages, download data, run tests, run all eight steps + dashboard
 make test           # unit tests: leakage, PSI, NPV formulas, price-effect regression
 make npv            # any single step: sample_analysis, vintages, roll_rates, scorecard,
-                    # challenger, stability, npv, adverse_selection
+                    # challenger, stability, npv, adverse_selection, dashboard
 ```
 
 Or step by step: `.venv/bin/python -m src.pipeline scorecard challenger`.
@@ -164,7 +203,8 @@ Or step by step: `.venv/bin/python -m src.pipeline scorecard challenger`.
 ├── config.yaml          all assumptions
 ├── sql/                 numbered DuckDB queries, one per aggregation
 ├── src/                 one module per step + pipeline.py
-├── tests/               leakage, PSI, NPV, scorecard, challenger, price effect
+├── tests/               leakage, PSI, NPV, scorecard, challenger, price effect, dashboard
+├── docs/index.html      interactive dashboard (one self-contained page, built by src/dashboard.py)
 └── report/
     ├── memo.md          recommendation to a risk committee
     ├── figures/         every chart, named by step (07_*.png)

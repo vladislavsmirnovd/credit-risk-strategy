@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit risk strategy · interactive</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #ffffff; --text: #191919; --text-2: #666666; --grid: #e6e6e6; --border: #e2e2de;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --r1: #84b9f3; --r2: #338ced; --r3: #1b64be; --r4: #0e3d7e;
+  --pos: #257de0; --neg: #dc3c3d; --good: #0aac23; --accent-bg: #eef5fd;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #111111; --surface: #191919; --text: #efefef; --text-2: #9c9c9c; --grid: #2e2e2e; --border: #303030;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+    --r1: #1757ac; --r2: #2370cd; --r3: #519ced; --r4: #9dc8f7;
+    --pos: #338ced; --neg: #eb6263; --good: #0aac23; --accent-bg: #16263a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface: #191919; --text: #efefef; --text-2: #9c9c9c; --grid: #2e2e2e; --border: #303030;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --r1: #1757ac; --r2: #2370cd; --r3: #519ced; --r4: #9dc8f7;
+  --pos: #338ced; --neg: #eb6263; --good: #0aac23; --accent-bg: #16263a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+header { max-width: 1200px; margin: 0 auto; padding: 24px 20px 8px; display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+header h1 { margin: 0; font-size: 22px; }
+header p { margin: 4px 0 0; color: var(--text-2); max-width: 760px; }
+.toggles { display: flex; gap: 8px; }
+button, select, input { font: inherit; color: inherit; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 6px 12px; cursor: pointer; color: var(--text-2); }
+.seg button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+nav { max-width: 1200px; margin: 0 auto; padding: 8px 20px 0; display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+nav button { border: 0; background: transparent; padding: 10px 14px; cursor: pointer; color: var(--text-2); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--s1); }
+main { max-width: 1200px; margin: 0 auto; padding: 16px 20px 48px; }
+section[hidden] { display: none; }
+.explain { background: var(--accent-bg); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+.explain b { font-weight: 600; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+.ctl { display: flex; flex-direction: column; gap: 4px; min-width: 170px; }
+.ctl label { font-size: 12px; color: var(--text-2); }
+.ctl output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ctl input[type=range] { width: 190px; accent-color: var(--s1); }
+.ctl.wide input[type=range] { width: 260px; }
+.linkbtn { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.linkbtn:hover { border-color: var(--text-2); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+.kpi .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.kpi .l { font-size: 12px; color: var(--text-2); }
+.kpi .s { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.neg { color: var(--neg); } .pos { color: var(--good); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; min-width: 0; }
+.card h3 { margin: 0 0 2px; font-size: 15px; }
+.card .sub { margin: 0 0 8px; color: var(--text-2); font-size: 12.5px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-2); margin: 4px 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; }
+.legend i.dash { border-top-style: dashed; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--text-2); font-size: 11px; }
+.chart .lbl { fill: var(--text); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 5; display: none; }
+.tip .h { color: var(--text-2); margin-bottom: 2px; }
+.tip .row { display: flex; align-items: center; gap: 8px; }
+.tip .row i { width: 12px; border-top: 2px solid; }
+.tip .row b { font-variant-numeric: tabular-nums; min-width: 56px; }
+.tip .row span { color: var(--text-2); }
+.sentence { font-size: 15px; margin: 0 0 14px; }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: var(--text-2); font-size: 12.5px; }
+table.data { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 6px; }
+table.data th, table.data td { border-bottom: 1px solid var(--grid); padding: 4px 8px; text-align: right; }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data th { color: var(--text-2); font-weight: 500; }
+table.data td:not(:first-child) { white-space: nowrap; }
+.ctl select { padding: 5px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.sc-form { display: grid; gap: 10px; }
+.sc-row { display: grid; grid-template-columns: 1fr 1.2fr 150px; gap: 10px; align-items: center; }
+.sc-row label { font-size: 13px; }
+.sc-row select { width: 100%; padding: 5px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.bar { position: relative; height: 16px; }
+.bar .mid { position: absolute; left: 50%; top: -2px; bottom: -2px; border-left: 1px solid var(--text-2); }
+.bar .fill { position: absolute; top: 3px; height: 10px; border-radius: 2px; }
+.bar .num { position: absolute; top: -1px; font-size: 11px; color: var(--text); font-variant-numeric: tabular-nums; }
+.verdict { font-size: 18px; font-weight: 650; padding: 8px 12px; border-radius: 8px; display: inline-block; margin-top: 6px; }
+.verdict.ok { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
+.verdict.no { background: color-mix(in srgb, var(--neg) 15%, transparent); color: var(--neg); }
+.heat td { text-align: center !important; font-weight: 600; min-width: 74px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
+.chips button[aria-pressed="false"] { opacity: .45; }
+.chips i { width: 12px; border-top: 2px solid; }
+footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 32px; color: var(--text-2); font-size: 12px; }
+a { color: var(--s1); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 data-i18n="title"></h1>
+    <p data-i18n="subtitle"></p>
+  </div>
+  <div class="toggles">
+    <div class="seg" id="langSeg"><button data-lang="en">EN</button><button data-lang="ru">RU</button></div>
+    <div class="seg" id="themeSeg"><button data-theme-set="auto">◐</button><button data-theme-set="light">☀</button><button data-theme-set="dark">☾</button></div>
+  </div>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main>
+  <!-- 1. cut-off -->
+  <section id="tab-cutoff">
+    <div class="explain" data-i18n-html="cut_explain"></div>
+    <div class="controls">
+      <div class="ctl"><label data-i18n="model"></label>
+        <div class="seg" id="modelSeg"><button data-model="challenger">LightGBM</button><button data-model="scorecard" data-i18n="scorecard"></button></div></div>
+      <div class="ctl wide"><label><span data-i18n="cof"></span>: <output id="rateOut"></output></label>
+        <input type="range" id="rate" min="3" max="10" step="0.25"></div>
+      <div class="ctl wide"><label><span data-i18n="approval"></span>: <output id="apprOut"></output></label>
+        <input type="range" id="appr" min="0" max="100" step="5"></div>
+      <div class="ctl"><label>&nbsp;</label><div style="display:flex;gap:6px">
+        <button class="linkbtn" id="toBestReal" data-i18n="to_best_real"></button>
+        <button class="linkbtn" id="toBestExp" data-i18n="to_best_exp"></button></div></div>
+    </div>
+    <details class="controls" style="display:block" id="assump">
+      <summary data-i18n="assumptions"></summary>
+      <div style="display:flex;flex-wrap:wrap;gap:14px 22px;margin-top:10px;align-items:flex-end">
+        <div class="ctl"><label><span data-i18n="pd_level"></span>: <output id="kOut"></output></label><input type="range" id="k" min="0.7" max="1.5" step="0.05"></div>
+        <div class="ctl"><label>LGD: <output id="lgdOut"></output></label><input type="range" id="lgd" min="0.6" max="1" step="0.01"></div>
+        <div class="ctl"><label><span data-i18n="acq"></span>: <output id="costOut"></output></label><input type="range" id="cost" min="0" max="400" step="10"></div>
+        <button class="linkbtn" id="reset" data-i18n="reset"></button>
+      </div>
+      <p class="sub" style="margin:8px 0 0" data-i18n="assump_note"></p>
+    </details>
+    <p class="sentence" id="sentence"></p>
+    <div class="kpis" id="cutKpis"></div>
+    <div class="grid2">
+      <div class="card"><h3 data-i18n="c1_title"></h3><p class="sub" data-i18n="c1_sub"></p><div class="legend" id="c1leg"></div><div class="chart" id="c1"></div>
+        <details><summary data-i18n="show_table"></summary><div id="c1table"></div></details></div>
+      <div class="card"><h3 data-i18n="c2_title"></h3><p class="sub" data-i18n="c2_sub"></p><div class="legend" id="c2leg"></div><div class="chart" id="c2"></div></div>
+    </div>
+    <div class="card"><h3 data-i18n="c3_title"></h3><p class="sub" data-i18n="c3_sub"></p><div class="legend" id="c3leg"></div><div class="chart" id="c3"></div></div>
+  </section>
+
+  <!-- 2. scorecard calculator -->
+  <section id="tab-score" hidden>
+    <div class="explain" data-i18n-html="sc_explain"></div>
+    <div class="grid2">
+      <div class="card"><h3 data-i18n="sc_form"></h3><p class="sub" data-i18n="sc_form_sub"></p><div class="sc-form" id="scForm"></div></div>
+      <div>
+        <div class="card"><h3 data-i18n="sc_result"></h3>
+          <div class="kpis" id="scKpis" style="margin:8px 0"></div>
+          <div class="ctl wide"><label><span data-i18n="approval"></span>: <output id="scApprOut"></output></label><input type="range" id="scAppr" min="1" max="100" step="1"></div>
+          <div id="scVerdict"></div>
+          <p class="sub" id="scNote" style="margin-top:10px"></p>
+        </div>
+        <div class="card"><h3 data-i18n="sc_bins_title"></h3><p class="sub" id="scBinsSub"></p><div class="chart" id="scBins"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. vintages -->
+  <section id="tab-vint" hidden>
+    <div class="explain" data-i18n-html="v_explain"></div>
+    <div class="card"><h3 data-i18n="v_title"></h3><p class="sub" data-i18n="v_sub"></p>
+      <div class="chips" id="vChips"></div><div class="chart" id="vChart" style="margin-top:8px"></div></div>
+  </section>
+
+  <!-- 4. roll rates -->
+  <section id="tab-roll" hidden>
+    <div class="explain" data-i18n-html="r_explain"></div>
+    <div class="grid2">
+      <div class="card"><h3 data-i18n="r_matrix"></h3><p class="sub" data-i18n="r_matrix_sub"></p>
+        <div class="seg" id="rollSeg" style="margin-bottom:8px"><button data-v="3" data-i18n="r_merged"></button><button data-v="4" data-i18n="r_four"></button></div>
+        <div id="rMatrix"></div><p class="sub" id="rMatrixNote"></p></div>
+      <div class="card"><h3 data-i18n="r_sim"></h3><p class="sub" data-i18n="r_sim_sub"></p>
+        <div class="controls" style="margin-bottom:8px;padding:8px 12px">
+          <div class="ctl"><label><span data-i18n="months"></span>: <output id="rmOut"></output></label><input type="range" id="rm" min="1" max="12" step="1"></div>
+          <div class="ctl"><label>LGD: <output id="rlOut"></output></label><input type="range" id="rl" min="0.3" max="1" step="0.05"></div>
+          <div class="ctl"><label data-i18n="r_start"></label><select id="rStart"></select></div>
+        </div>
+        <div class="kpis" id="rKpis"></div><div class="legend" id="rleg"></div><div class="chart" id="rChart"></div></div>
+    </div>
+  </section>
+
+  <!-- 5. models -->
+  <section id="tab-models" hidden>
+    <div class="explain" data-i18n-html="m_explain"></div>
+    <div class="kpis" id="mKpis"></div>
+    <div class="grid2">
+      <div class="card"><h3 data-i18n="m_cal"></h3><p class="sub" data-i18n="m_cal_sub"></p><div class="legend" id="m1leg"></div><div class="chart" id="m1"></div></div>
+      <div class="card"><h3 data-i18n="m_level"></h3><p class="sub" data-i18n="m_level_sub"></p><div class="legend" id="m2leg"></div><div class="chart" id="m2"></div></div>
+    </div>
+    <div class="card"><h3 data-i18n="m_psi"></h3><p class="sub" data-i18n="m_psi_sub"></p><div class="legend" id="m3leg"></div><div class="chart" id="m3"></div></div>
+  </section>
+
+  <!-- 6. price vs risk -->
+  <section id="tab-price" hidden>
+    <div class="explain" data-i18n-html="p_explain"></div>
+    <div class="controls"><div class="ctl"><label data-i18n="model"></label>
+      <div class="seg" id="pModelSeg"><button data-model="challenger">LightGBM</button><button data-model="scorecard" data-i18n="scorecard"></button></div></div></div>
+    <div class="grid2">
+      <div class="card"><h3 data-i18n="p_title"></h3><p class="sub" data-i18n="p_sub"></p><div class="legend" id="pleg"></div><div class="chart" id="pChart"></div></div>
+      <div class="card"><h3 data-i18n="p_coef"></h3><p class="sub" data-i18n="p_coef_sub"></p><div id="pCoef"></div></div>
+    </div>
+  </section>
+</main>
+<footer data-i18n-html="footer"></footer>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+// ---------------------------------------------------------------- text
+const I18N = {
+en: {
+  title: "Credit risk strategy: where to set the approval cut-off",
+  subtitle: "Interactive companion to a study of 589,488 Lending Club loans. Models were built on 2012–14 loans and every number here is tested on 2015 loans they never saw.",
+  tabs: ["Approval cut-off", "Scorecard calculator", "Vintages", "Roll rates", "Models & stability", "Price vs risk"],
+  model: "Model", scorecard: "Scorecard", cof: "Cost of funds (a year)", approval: "Approve the best", to_best_real: "Best on actual payments", to_best_exp: "Best by the model",
+  assumptions: "Assumptions (PD level, LGD, acquisition cost)", pd_level: "PD level (× model PD)", acq: "Acquisition cost per loan", reset: "Reset",
+  assump_note: "PD level, LGD and acquisition cost change the model's expectation. Actual payments do not depend on PD or LGD.",
+  cut_explain: "<b>What this is.</b> A lender ranks 2015 applicants by score and approves the best x%. Every loan pays interest, but the lender's own money also costs something (<b>cost of funds</b>). Move the sliders: the charts show how much the approved loans earn, in today's money, by the model's forecast (<b>expected</b>) and by what borrowers actually paid (<b>realised</b>).",
+  c1_title: "NPV by approval rate", c1_sub: "Total value of approved loans in today's money. The peak of a curve is the best cut-off.",
+  c2_title: "Annual return of each 5% score band", c2_sub: "Approve a band only if its return is above the cost of funds (dashed line).",
+  c3_title: "Bad rate of approved loans", c3_sub: "Share of approved loans that defaulted (actual) and the model's forecast (predicted).",
+  show_table: "Show as a table", expected: "Expected (model)", realised: "Realised (actual payments)", cof_line: "Cost of funds",
+  actual: "Actual", predicted: "Predicted",
+  k_approved: "Approved loans", k_bad: "Bad rate of approved", k_enpv: "Expected NPV", k_rnpv: "Realised NPV", k_eirr: "Expected annual return", k_rirr: "Realised annual return",
+  of_funded: "funded", vs_all: "whole book", pred: "predicted",
+  sent: (m, r, a, br, rn, best) => `With money costing <b>${r}</b> a year, approving the best <b>${a}</b> of 2015 applicants by ${m} gives a bad rate of <b>${br}</b> and a realised NPV of <b>${rn}</b>. ${best}`,
+  sent_best: (b, v) => `The best cut-off on actual payments is <b>${b}</b> (${v}).`,
+  sent_none: "On actual payments, <b>no cut-off makes money</b> at this cost of funds: the best is to approve nobody.",
+  approval_x: "Approval rate, %", npv_y: "NPV, $M", band_x: "Score band, % of applicants (best first)", ret_y: "Annual return, %", bad_y: "Bad rate, %",
+  tbl_appr: "Approval", tbl_e: "Expected NPV", tbl_r: "Realised NPV", tbl_b: "Bad rate",
+  sc_explain: "<b>How a scorecard works.</b> Each answer gives points; the points add up to a score. The scale is set so that 600 points means odds of 50 good borrowers to 1 bad, and <b>every 20 points doubles the odds</b>. A bank approves everyone above a cut-off score. Pick a profile and see the score, the probability of default (PD) and the decision.",
+  sc_form: "Applicant profile", sc_form_sub: "Bars: points versus a neutral answer (left = riskier, right = safer).",
+  sc_result: "Result", sc_score: "Score", sc_pd: "Probability of default", sc_rank: "Better than",
+  sc_rank_s: "of 2015 applicants", sc_odds: (o) => `odds ${o} : 1`,
+  sc_ok: "Approved", sc_no: "Declined",
+  sc_note: (cut, a) => `Approving the best ${a} of 2015 applicants means a cut-off of ${cut} points on this scorecard.`,
+  sc_bins_title: "Bad rate by answer", sc_bins_sub: (v) => `${v}: share of 2012–14 borrowers with each answer who defaulted. The selected answer is highlighted.`,
+  v_explain: "<b>Vintages.</b> A vintage is all loans issued in one quarter. Each line follows one vintage: what share had defaulted by each month after issue. A line above the others is a worse vintage. Click the chips to show or hide vintages.",
+  v_title: "Cumulative default by month on book", v_sub: "Quarterly vintages, 36-month loans. 2015 vintages are the worst at every month.", v_x: "Months since issue", v_y: "Defaulted, % of loans",
+  r_explain: "<b>Roll rates.</b> Separate data: 30,000 credit cards (Taiwan, 2005). Each month a cardholder is in one of three states: paying on time, late, or 90+ days late (default). The matrix gives the chance of moving between states in one month. Applying it month after month forecasts defaults and losses.",
+  r_matrix: "Transition matrix", r_matrix_sub: "Row = state now, column = state next month. Each row sums to 100%.", r_merged: "3 states (used)", r_four: "4 buckets (with data problem)",
+  r_note3: "Example: of cardholders who are late now, a quarter pay up next month, two thirds stay late and 6% fall into default.",
+  r_note4: "With 30 and 60 days separate, the '30' row rests on 34 observations and shows 100% 'stay in 30': the data code one-month arrears differently before September. That is why the two late buckets are merged.",
+  r_sim: "Forecast", r_sim_sub: "Defaults are treated as permanent. Expected loss = balance × chance of reaching default × LGD.",
+  months: "Months ahead", r_start: "Start from", r_start_1000: "1,000 cardholders paying on time", r_start_late: "1,000 cardholders who are late", r_start_port: "September portfolio (by balance)",
+  r_def: "In default by then", r_el: "Expected loss, % of balances", r_el_s: "September portfolio, 1.54bn NT$",
+  states: ["On time", "Late (30–60)", "Default (90+)"], states4: ["On time", "30 days", "60 days", "90+"], r_y: "Share, %",
+  m_explain: "<b>Model quality and stability.</b> <b>Gini</b> measures how well a score ranks good borrowers above bad ones (0 = coin toss, 1 = perfect). <b>Calibration</b> asks whether predicted default rates match actual ones. <b>PSI</b> measures whether applicants changed; below 0.10 is stable. In 2015 PSI stayed near zero, yet defaults rose: the same-looking applicants behaved worse.",
+  m_gini: (m) => `Gini, 2015 · ${m}`, m_ci: "95% interval",
+  m_cal: "Calibration by decile, 2015", m_cal_sub: "Each point is 10% of 2015 loans. On the diagonal, forecasts match reality.", m_cal_x: "Predicted default, %", m_cal_y: "Actual default, %", diag: "Perfect calibration",
+  m_level: "Default rate by issue quarter", m_level_sub: "Actual default versus both models' average forecast. The gap opens in late 2014–2015.", q_x: "Issue quarter",
+  m_psi: "Score stability (PSI) by issue quarter", m_psi_sub: "Shift of each quarter's score distribution versus 2012–14. 0.10 = monitor, 0.25 = significant.",
+  bad_actual: "Actual default rate", pd_sc: "Forecast, scorecard", pd_lg: "Forecast, LightGBM", psi_sc: "Scorecard", psi_lg: "LightGBM",
+  p_explain: "<b>Price vs risk.</b> Lending Club set each borrower's interest rate itself; our models never saw it. Inside each score decile we split loans into the cheapest, middle and dearest third by rate. If the dearest third defaults more <i>at the same score</i>, the price carries risk information the score lacks: riskier people may accept dear credit (adverse selection), the payment itself may push people into default (moral hazard), or the lender simply knew more.",
+  p_title: "Default by score decile and rate tercile, 2012–14", p_sub: "Decile 1 = riskiest, 10 = safest. Lines compare loans with almost the same score.", p_x: "Score decile", terc: ["Cheapest third", "Middle third", "Dearest third"],
+  p_coef: "Odds of default per +1 pp of interest rate", p_coef_sub: "Logistic regression at equal score. 1.00 = no price effect. The repricing row keeps only Lending Club's own price changes for the same sub-grade.",
+  spec_names: {rate_only: "Rate alone (no score)", main: "Score + rate", decile_dummies: "Score deciles + rate", year_effects: "+ issue-year effects", within_sub_grade: "Repricing within sub-grade"},
+  p_sample: {dev: "2012–14", oot: "2015"},
+  footer: "Data: Lending Club 36-month loans 2012–2015 (Kaggle) and UCI Default of Credit Card Clients. Realised cash flows are approximate (no monthly payment history). Code and full study: <a href=\"https://github.com/vladislavsmirnovd/credit-risk-strategy\">github.com/vladislavsmirnovd/credit-risk-strategy</a>.",
+  nobody: "nobody",
+},
+ru: {
+  title: "Кредитная стратегия: где провести порог одобрения",
+  subtitle: "Интерактивное дополнение к исследованию 589 488 займов Lending Club. Модели построены на займах 2012–14 годов, а все цифры здесь проверены на займах 2015 года, которых модели не видели.",
+  tabs: ["Порог одобрения", "Скоринг-калькулятор", "Винтажи", "Роллрейты", "Модели и стабильность", "Цена и риск"],
+  model: "Модель", scorecard: "Скоринговая карта", cof: "Стоимость денег (в год)", approval: "Одобрять лучших", to_best_real: "Лучший по факту", to_best_exp: "Лучший по модели",
+  assumptions: "Допущения (уровень PD, LGD, стоимость привлечения)", pd_level: "Уровень PD (× PD модели)", acq: "Стоимость привлечения клиента", reset: "Сбросить",
+  assump_note: "Уровень PD, LGD и стоимость привлечения меняют прогноз модели. Фактические платежи от PD и LGD не зависят.",
+  cut_explain: "<b>Что это.</b> Кредитор сортирует заявителей 2015 года по баллу и одобряет лучших x%. Займы приносят проценты, но и деньги кредитора не бесплатные (<b>стоимость денег</b>). Двигай ползунки: графики показывают, сколько одобренные займы приносят в сегодняшних деньгах — по прогнозу модели (<b>ожидаемая</b>) и по тому, что заёмщики реально заплатили (<b>фактическая</b>).",
+  c1_title: "NPV в зависимости от доли одобрения", c1_sub: "Сколько стоят одобренные займы в сегодняшних деньгах. Вершина кривой — лучший порог.",
+  c2_title: "Годовая доходность каждых 5% заявителей", c2_sub: "Одобрять группу стоит, только если её доходность выше стоимости денег (пунктир).",
+  c3_title: "Доля дефолтов среди одобренных", c3_sub: "Сколько одобренных займов не вернули (факт) и прогноз модели.",
+  show_table: "Показать таблицей", expected: "Ожидаемая (модель)", realised: "Фактическая (платежи)", cof_line: "Стоимость денег",
+  actual: "Факт", predicted: "Прогноз",
+  k_approved: "Одобрено займов", k_bad: "Дефолтов среди одобренных", k_enpv: "Ожидаемая NPV", k_rnpv: "Фактическая NPV", k_eirr: "Ожидаемая доходность", k_rirr: "Фактическая доходность",
+  of_funded: "выдано", vs_all: "по всем", pred: "прогноз",
+  sent: (m, r, a, br, rn, best) => `При стоимости денег <b>${r}</b>, если одобрить лучших <b>${a}</b> заявителей 2015 года по модели ${m}, дефолтов будет <b>${br}</b>, а фактическая NPV — <b>${rn}</b>. ${best}`,
+  sent_best: (b, v) => `Лучший порог по фактическим платежам — <b>${b}</b> (${v}).`,
+  sent_none: "По фактическим платежам при такой стоимости денег <b>любой порог убыточен</b>: лучше не одобрять никого.",
+  approval_x: "Доля одобрения, %", npv_y: "NPV, $ млн", band_x: "Группа по баллу, % заявителей (лучшие первыми)", ret_y: "Годовая доходность, %", bad_y: "Доля дефолтов, %",
+  tbl_appr: "Одобрение", tbl_e: "Ожидаемая NPV", tbl_r: "Фактическая NPV", tbl_b: "Дефолтов",
+  sc_explain: "<b>Как работает скоринговая карта.</b> За каждый ответ начисляются баллы, они складываются в итоговый балл. Шкала настроена так, что 600 баллов — это шансы 50 хороших заёмщиков к 1 плохому, и <b>каждые +20 баллов удваивают шансы</b>. Банк одобряет всех, у кого балл выше порога. Выбери профиль — увидишь балл, вероятность дефолта (PD) и решение.",
+  sc_form: "Профиль заявителя", sc_form_sub: "Полоски: баллы относительно нейтрального ответа (влево — рискованнее, вправо — надёжнее).",
+  sc_result: "Результат", sc_score: "Балл", sc_pd: "Вероятность дефолта", sc_rank: "Лучше, чем",
+  sc_rank_s: "заявителей 2015 года", sc_odds: (o) => `шансы ${o} : 1`,
+  sc_ok: "Одобрено", sc_no: "Отказ",
+  sc_note: (cut, a) => `Одобрять лучших ${a} заявителей 2015 года — значит, порог ${cut} баллов по этой карте.`,
+  sc_bins_title: "Доля дефолтов по ответам", sc_bins_sub: (v) => `${v}: какая доля заёмщиков 2012–14 годов с таким ответом не вернула долг. Выбранный ответ выделен.`,
+  v_explain: "<b>Винтажи.</b> Винтаж — все займы, выданные в одном квартале. Каждая линия — один винтаж: какая доля займов ушла в дефолт к каждому месяцу после выдачи. Линия выше остальных — винтаж хуже. Нажимай на кнопки, чтобы показать или скрыть винтажи.",
+  v_title: "Накопленные дефолты по месяцам после выдачи", v_sub: "Квартальные винтажи, займы на 36 месяцев. Винтажи 2015 года хуже всех на любом месяце.", v_x: "Месяцев после выдачи", v_y: "В дефолте, % займов",
+  r_explain: "<b>Роллрейты.</b> Отдельные данные: 30 000 кредитных карт (Тайвань, 2005). Каждый месяц держатель карты в одном из трёх состояний: платит вовремя, в просрочке или в просрочке 90+ дней (дефолт). Матрица даёт шансы перейти из одного состояния в другое за месяц. Применяя её месяц за месяцем, прогнозируем дефолты и потери.",
+  r_matrix: "Матрица переходов", r_matrix_sub: "Строка — где человек сейчас, столбец — где через месяц. Каждая строка в сумме 100%.", r_merged: "3 состояния (используем)", r_four: "4 ящика (с проблемой в данных)",
+  r_note3: "Пример: из тех, кто сейчас в просрочке, через месяц четверть погасит долг, две трети останутся в просрочке, 6% уйдут в дефолт.",
+  r_note4: "Если разделить 30 и 60 дней, строка «30» опирается на 34 наблюдения и показывает «100% остаются в 30»: до сентября просрочку в 1 месяц кодировали иначе. Поэтому два ящика просрочки объединены.",
+  r_sim: "Прогноз", r_sim_sub: "Дефолт считаем окончательным. Ожидаемые потери = долг × шанс дойти до дефолта × LGD.",
+  months: "Месяцев вперёд", r_start: "Начать с", r_start_1000: "1000 человек, платящих вовремя", r_start_late: "1000 человек в просрочке", r_start_port: "Портфель сентября (по долгу)",
+  r_def: "В дефолте к этому моменту", r_el: "Ожидаемые потери, % долга", r_el_s: "портфель сентября, 1,54 млрд NT$",
+  states: ["Вовремя", "Просрочка 30–60", "Дефолт 90+"], states4: ["Вовремя", "30 дней", "60 дней", "90+"], r_y: "Доля, %",
+  m_explain: "<b>Качество и стабильность моделей.</b> <b>Джини</b> — насколько хорошо балл ставит хороших заёмщиков выше плохих (0 — монетка, 1 — идеально). <b>Калибровка</b> — совпадает ли прогноз доли дефолтов с фактом. <b>PSI</b> — изменились ли заявители; ниже 0.10 — стабильно. В 2015 году PSI был около нуля, а дефолтов стало больше: люди выглядели так же, а вели себя хуже.",
+  m_gini: (m) => `Джини, 2015 · ${m}`, m_ci: "95% интервал",
+  m_cal: "Калибровка по десятым частям, 2015", m_cal_sub: "Каждая точка — 10% займов 2015 года. На диагонали прогноз совпадает с фактом.", m_cal_x: "Прогноз дефолтов, %", m_cal_y: "Факт дефолтов, %", diag: "Идеальная калибровка",
+  m_level: "Доля дефолтов по кварталу выдачи", m_level_sub: "Факт против среднего прогноза обеих моделей. Разрыв открывается в конце 2014–2015.", q_x: "Квартал выдачи",
+  m_psi: "Стабильность балла (PSI) по кварталам", m_psi_sub: "Насколько распределение баллов квартала сдвинулось относительно 2012–14. 0.10 — следить, 0.25 — серьёзно.",
+  bad_actual: "Факт дефолтов", pd_sc: "Прогноз, карта", pd_lg: "Прогноз, LightGBM", psi_sc: "Скоринговая карта", psi_lg: "LightGBM",
+  p_explain: "<b>Цена и риск.</b> Lending Club сам назначал каждому ставку; наши модели её не видели. Внутри каждой десятой части по баллу делим займы на дешёвую, среднюю и дорогую треть по ставке. Если дорогая треть дефолтит чаще <i>при том же балле</i>, значит, в цене есть информация о риске, которой нет в балле: на дорогой кредит соглашаются более рискованные (неблагоприятный отбор), высокий платёж сам доводит до дефолта (моральный риск), или кредитор просто знал больше.",
+  p_title: "Дефолты по баллу и ставке, 2012–14", p_sub: "1 — самые рискованные, 10 — самые надёжные. Линии сравнивают займы почти с одинаковым баллом.", p_x: "Десятая часть по баллу", terc: ["Дешёвая треть", "Средняя треть", "Дорогая треть"],
+  p_coef: "Шансы дефолта на +1 п.п. ставки", p_coef_sub: "Логистическая регрессия при том же балле. 1.00 — цена ни при чём. Строка «переоценка» оставляет только изменения цены Lending Club для того же подкласса.",
+  spec_names: {rate_only: "Только ставка (без балла)", main: "Балл + ставка", decile_dummies: "Десятые части балла + ставка", year_effects: "+ эффекты года", within_sub_grade: "Переоценка внутри подкласса"},
+  p_sample: {dev: "2012–14", oot: "2015"},
+  footer: "Данные: займы Lending Club на 36 месяцев 2012–2015 (Kaggle) и UCI Default of Credit Card Clients. Фактические денежные потоки приблизительные (нет помесячной истории платежей). Код и полное исследование: <a href=\"https://github.com/vladislavsmirnovd/credit-risk-strategy\">github.com/vladislavsmirnovd/credit-risk-strategy</a>.",
+  nobody: "никого",
+  vars: {fico_range_low: "Кредитный рейтинг FICO", annual_inc: "Годовой доход, $", dti: "Долг к доходу, %", mort_acc: "Ипотечных счетов",
+    home_ownership: "Жильё", inq_last_6mths: "Кредитных запросов за 6 мес.", revol_util: "Загрузка кредитных карт, %",
+    purpose: "Цель займа", credit_hist_months: "Кредитная история, мес."},
+}};
+const QS = new URLSearchParams(location.search);
+let LANG = QS.get("lang") || ((navigator.language || "en").toLowerCase().startsWith("ru") ? "ru" : "en");
+if (!["en", "ru"].includes(LANG)) LANG = "en";
+const T = (k) => I18N[LANG][k];
+
+// ---------------------------------------------------------------- helpers
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
+const money = (x) => { const s = x < 0 ? "−" : x > 0 ? "+" : ""; const a = Math.abs(x);
+  return a >= 1e9 ? `${s}$${(a / 1e9).toFixed(2)}bn` : a >= 1e6 ? `${s}$${(a / 1e6).toFixed(1)}M` : `${s}$${(a / 1e3).toFixed(0)}k`; };
+const moneyPlain = (x) => money(x).replace(/^\+/, "");
+const nf = (x) => Math.round(x).toLocaleString(LANG === "ru" ? "ru-RU" : "en-US");
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || 1, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || 10 * mag;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10)); return out;
+}
+function legend(id, items) {
+  const box = $(id); box.replaceChildren();
+  for (const it of items) { const s = document.createElement("span"); const i = document.createElement("i");
+    i.style.borderTopColor = it.color; if (it.dash) i.className = "dash"; s.append(i, document.createTextNode(it.name)); box.appendChild(s); }
+}
+
+/* Line chart with crosshair tooltip. opts: {series:[{name,color,data:[[x,y]],dash,width,dots}], xDomain, yDomain,
+   xTicks, xFmt, yFmt, xLabel, yLabel, hlines:[{y,label,color,dash}], vlines:[{x,label}], marks:[{x,y,color,label}],
+   catX: [labels] (x = index), tipFmt(y), height, endLabels} */
+function lineChart(id, o) {
+  const host = $(id); host.replaceChildren();
+  const W = Math.max(host.clientWidth, 280), H = o.height || 300, m = { l: 52, r: o.endLabels ? 118 : 16, t: 14, b: 42 };
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, host);
+  const all = o.series.flatMap((s) => s.data);
+  const xs = all.map((d) => d[0]), ys = all.map((d) => d[1]).filter((v) => isFinite(v));
+  const [x0, x1] = o.xDomain || [Math.min(...xs), Math.max(...xs)];
+  let [y0, y1] = o.yDomain || [Math.min(0, ...ys), Math.max(...ys)];
+  if (!o.yDomain) { const pad = (y1 - y0) * 0.06 || 1; y1 += pad; if (y0 < 0) y0 -= pad; }
+  for (const h of o.hlines || []) { y0 = Math.min(y0, h.y); y1 = Math.max(y1, h.y * 1.05); }
+  const X = (v) => m.l + ((v - x0) / (x1 - x0 || 1)) * (W - m.l - m.r);
+  const Y = (v) => H - m.b - ((v - y0) / (y1 - y0 || 1)) * (H - m.t - m.b);
+  const grid = css("--grid"), t2 = css("--text-2");
+  for (const v of niceTicks(y0, y1, 5)) {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? t2 : grid, "stroke-width": v === 0 ? 1 : 0.8 }, svg);
+    el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = (o.yFmt || String)(v);
+  }
+  const xt = o.catX ? o.catX.map((_, i) => i).filter((i) => i % (o.catEvery || 1) === 0) : (o.xTicks || niceTicks(x0, x1, 8));
+  for (const v of xt) {
+    el("line", { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: grid, "stroke-width": 0.6 }, svg);
+    el("text", { x: X(v), y: H - m.b + 15, "text-anchor": "middle" }, svg).textContent = o.catX ? o.catX[v] : (o.xFmt || String)(v);
+  }
+  if (o.xLabel) el("text", { x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle" }, svg).textContent = o.xLabel;
+  if (o.yLabel) el("text", { x: 12, y: (m.t + H - m.b) / 2, transform: `rotate(-90 12 ${(m.t + H - m.b) / 2})`, "text-anchor": "middle" }, svg).textContent = o.yLabel;
+  for (const h of o.hlines || []) {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(h.y), y2: Y(h.y), stroke: h.color || css("--text"), "stroke-dasharray": "5 4", "stroke-width": 1.2 }, svg);
+    if (h.label) { const left = h.pos === "below-left";
+      el("text", { x: left ? m.l + 6 : W - m.r - 4, y: Y(h.y) + (left ? 15 : -5), "text-anchor": left ? "start" : "end", class: "lbl" }, svg).textContent = h.label; }
+  }
+  for (const v of o.vlines || []) {
+    el("line", { x1: X(v.x), x2: X(v.x), y1: m.t, y2: H - m.b, stroke: css("--text"), "stroke-width": 1, "stroke-dasharray": "2 3" }, svg);
+    if (v.label) el("text", { x: X(v.x) + 5, y: m.t + 10, class: "lbl" }, svg).textContent = v.label;
+  }
+  for (const s of o.series) {
+    const pts = s.data.filter((d) => isFinite(d[1]));
+    if (!pts.length) continue;
+    el("path", { d: pts.map((d, i) => `${i ? "L" : "M"}${X(d[0]).toFixed(1)},${Y(d[1]).toFixed(1)}`).join(""), fill: "none", stroke: s.color,
+      "stroke-width": s.width || 2, "stroke-dasharray": s.dash ? "6 4" : "none", "stroke-linejoin": "round", opacity: s.opacity ?? 1 }, svg);
+    if (s.dots) for (const d of pts) el("circle", { cx: X(d[0]), cy: Y(d[1]), r: 3, fill: s.color }, svg);
+    if (o.endLabels && s.name) { const d = pts[pts.length - 1]; (o._ends = o._ends || []).push({ x: X(d[0]) + 6, y: Y(d[1]) + 4, name: s.name }); }
+  }
+  if (o._ends) {  // keep end labels at least 11px apart
+    const L = o._ends.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < L.length; i++) if (L[i].y - L[i - 1].y < 11) L[i].y = L[i - 1].y + 11;
+    for (const l of L) el("text", { x: l.x, y: l.y, class: "lbl" }, svg).textContent = l.name;
+    delete o._ends;
+  }
+  for (const k of o.marks || []) {
+    el("circle", { cx: X(k.x), cy: Y(k.y), r: 6, fill: k.color, stroke: css("--surface"), "stroke-width": 2 }, svg);
+    if (k.label) { const right = X(k.x) < W * 0.7; el("text", { x: X(k.x) + (right ? 9 : -9), y: Y(k.y) - 9, "text-anchor": right ? "start" : "end", class: "lbl" }, svg).textContent = k.label; }
+  }
+  // hover layer
+  const tip = document.createElement("div"); tip.className = "tip"; host.appendChild(tip);
+  const hair = el("line", { y1: m.t, y2: H - m.b, stroke: t2, "stroke-width": 1, visibility: "hidden" }, svg);
+  const dots = o.series.map((s) => el("circle", { r: 4, fill: s.color, stroke: css("--surface"), "stroke-width": 2, visibility: "hidden" }, svg));
+  const xsAll = [...new Set(o.series.flatMap((s) => s.data.map((d) => d[0])))].sort((a, b) => a - b);
+  const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+  const move = (ev) => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+    const xv = x0 + ((px - m.l) / (W - m.l - m.r)) * (x1 - x0);
+    const xn = xsAll.reduce((a, b) => (Math.abs(b - xv) < Math.abs(a - xv) ? b : a), xsAll[0]);
+    hair.setAttribute("x1", X(xn)); hair.setAttribute("x2", X(xn)); hair.setAttribute("visibility", "visible");
+    tip.replaceChildren(); const h = document.createElement("div"); h.className = "h";
+    h.textContent = o.catX ? o.catX[xn] : (o.tipX || o.xFmt || String)(xn); tip.appendChild(h);
+    const rows = [];
+    o.series.forEach((s, i) => { const d = s.data.find((p) => p[0] === xn);
+      if (!d || !isFinite(d[1]) || s.noTip) { dots[i].setAttribute("visibility", "hidden"); return; }
+      dots[i].setAttribute("cx", X(xn)); dots[i].setAttribute("cy", Y(d[1])); dots[i].setAttribute("visibility", "visible");
+      rows.push([d[1], s]); });
+    if (o.sortTip) rows.sort((a, b) => b[0] - a[0]);
+    for (const [v, s] of rows.slice(0, 14)) { const row = document.createElement("div"); row.className = "row";
+      const i = document.createElement("i"); i.style.borderTopColor = s.color; if (s.dash) i.style.borderTopStyle = "dashed";
+      const b = document.createElement("b"); b.textContent = (o.tipFmt || o.yFmt || String)(v);
+      const sp = document.createElement("span"); sp.textContent = s.name; row.append(i, b, sp); tip.appendChild(row); }
+    tip.style.display = "block";
+    const hostR = host.getBoundingClientRect(), tx = ev.clientX - hostR.left;
+    tip.style.left = (tx + 14 + tip.offsetWidth > hostR.width ? tx - tip.offsetWidth - 14 : tx + 14) + "px";
+    tip.style.top = Math.max(0, ev.clientY - hostR.top - tip.offsetHeight / 2) + "px";
+  };
+  hit.addEventListener("pointermove", move);
+  hit.addEventListener("pointerleave", () => { tip.style.display = "none"; hair.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); });
+}
+
+// ---------------------------------------------------------------- finance core
+const META = DATA.meta, NB = META.n_bands, HZ = META.horizon, TERM = META.term;
+const state = { model: "challenger", rate: 0.05, appr: 40, k: 1, lgd: META.base.lgd, cost: META.base.cost, pModel: "challenger", rollV: 3 };
+function discount(rate) { const v = new Float64Array(HZ); let f = 1; const d = 1 + rate / 12; for (let t = 0; t < HZ; t++) { v[t] = f; f /= d; } return v; }
+const dot = (a, v) => { let s = 0; for (let t = 0; t < a.length; t++) if (a[t]) s += a[t] * v[t]; return s; };
+function bandNpv(b, i, v, a, realised) {
+  if (realised) return dot(b.RP[i], v) - b.funded[i] - b.n[i] * a.cost;
+  let ann = 0; for (let t = 1; t <= TERM; t++) ann += v[t];
+  return (b.M[i] - a.k * b.PDM[i]) * ann + a.k * dot(b.BP[i], v) + a.k * (1 - a.lgd) * dot(b.RB[i], v) - b.funded[i] - b.n[i] * a.cost;
+}
+function groupNpv(b, i0, i1, rate, a, realised) { const v = discount(rate); let s = 0; for (let i = i0; i < i1; i++) s += bandNpv(b, i, v, a, realised); return s; }
+function irr(b, i0, i1, a, realised) {
+  let lo = -0.6, hi = 1.0; if (i1 <= i0) return NaN;
+  if (groupNpv(b, i0, i1, lo, a, realised) < 0) return NaN;
+  for (let it = 0; it < 50; it++) { const mid = (lo + hi) / 2; if (groupNpv(b, i0, i1, mid, a, realised) > 0) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+function book(model, a) {
+  const b = DATA.bands[model], v = discount(a.rate);
+  const cum = (f) => { const out = [0]; for (let i = 0; i < NB; i++) out.push(out[i] + f(i)); return out; };
+  return { b, e: cum((i) => bandNpv(b, i, v, a, false)), r: cum((i) => bandNpv(b, i, v, a, true)),
+    n: cum((i) => b.n[i]), bad: cum((i) => b.bad[i]), pd: cum((i) => b.pd[i] * a.k), funded: cum((i) => b.funded[i]) };
+}
+// best cut-off on the study's 5% approval grid (ties -> lowest approval rate)
+const argmax = (arr) => arr.reduce((bi, v, i) => (i % 5 === 0 && v > arr[bi] + 1e-6 ? i : bi), 0);
+
+// ---------------------------------------------------------------- tab 1: cut-off
+function kpi(box, items) {
+  const c = $(box); c.replaceChildren();
+  for (const it of items) { const d = document.createElement("div"); d.className = "kpi";
+    const v = document.createElement("div"); v.className = "v" + (it.cls ? " " + it.cls : ""); v.textContent = it.v;
+    const l = document.createElement("div"); l.className = "l"; l.textContent = it.l; d.append(v, l);
+    if (it.s) { const s = document.createElement("div"); s.className = "s"; s.textContent = it.s; d.appendChild(s); }
+    c.appendChild(d); }
+}
+function renderCutoff() {
+  const a = { rate: state.rate, k: state.k, lgd: state.lgd, cost: state.cost };
+  const bk = book(state.model, a), A = state.appr, b = bk.b;
+  $("rateOut").textContent = pct(state.rate, 2).replace(/\.?0+%$/, "%"); $("apprOut").textContent = A + "%";
+  $("kOut").textContent = "×" + state.k.toFixed(2); $("lgdOut").textContent = pct(state.lgd, 0); $("costOut").textContent = "$" + state.cost;
+  const bestE = argmax(bk.e), bestR = argmax(bk.r);
+  const mName = state.model === "challenger" ? "LightGBM" : T("scorecard").toLowerCase();
+  const br = A ? bk.bad[A] / bk.n[A] : NaN, pr = A ? bk.pd[A] / bk.n[A] : NaN;
+  const eI = A ? irr(b, 0, A, a, false) : NaN, rI = A ? irr(b, 0, A, a, true) : NaN;
+  $("sentence").innerHTML = T("sent")(mName, pct(state.rate, 2).replace(/\.?0+%$/, "%"), A + "%", isFinite(br) ? pct(br) : "—", A ? money(bk.r[A]) : "$0",
+    bestR > 0 ? T("sent_best")(bestR + "%", money(bk.r[bestR])) : T("sent_none"));
+  kpi("cutKpis", [
+    { v: nf(bk.n[A]), l: T("k_approved"), s: `${moneyPlain(bk.funded[A])} ${T("of_funded")}` },
+    { v: isFinite(br) ? pct(br) : "—", l: T("k_bad"), s: `${T("pred")} ${isFinite(pr) ? pct(pr) : "—"} · ${T("vs_all")} ${pct(META.bad_rate_oot)}` },
+    { v: money(bk.e[A]), l: T("k_enpv"), cls: bk.e[A] < 0 ? "neg" : bk.e[A] > 0 ? "pos" : "" },
+    { v: money(bk.r[A]), l: T("k_rnpv"), cls: bk.r[A] < 0 ? "neg" : bk.r[A] > 0 ? "pos" : "" },
+    { v: isFinite(eI) ? pct(eI, 2) : "—", l: T("k_eirr") },
+    { v: isFinite(rI) ? pct(rI, 2) : "—", l: T("k_rirr") },
+  ]);
+  const xs = [...Array(NB + 1).keys()];
+  const c1 = css("--s1"), c2 = css("--s2");
+  legend("c1leg", [{ name: T("expected"), color: c1 }, { name: T("realised"), color: c2, dash: true }]);
+  lineChart("c1", { series: [{ name: T("expected"), color: c1, data: xs.map((i) => [i, bk.e[i] / 1e6]) },
+                             { name: T("realised"), color: c2, dash: true, data: xs.map((i) => [i, bk.r[i] / 1e6]) }],
+    xDomain: [0, 100], xTicks: [0, 20, 40, 60, 80, 100], xFmt: (v) => v + "%", yFmt: (v) => (v > 0 ? "+" : "") + v.toFixed(0), tipFmt: (v) => money(v * 1e6),
+    xLabel: T("approval_x"), yLabel: T("npv_y"), vlines: [{ x: A }],
+    marks: [bestE > 0 ? { x: bestE, y: bk.e[bestE] / 1e6, color: c1 } : null, bestR > 0 ? { x: bestR, y: bk.r[bestR] / 1e6, color: c2 } : null].filter(Boolean) });
+  // table view
+  const tb = document.createElement("table"); tb.className = "data";
+  const hr = tb.insertRow(); for (const h of [T("tbl_appr"), T("tbl_e"), T("tbl_r"), T("tbl_b")]) { const th = document.createElement("th"); th.textContent = h; hr.appendChild(th); }
+  for (let i = 0; i <= NB; i += 5) { const r = tb.insertRow();
+    for (const v of [i + "%", money(bk.e[i]), money(bk.r[i]), i ? pct(bk.bad[i] / bk.n[i]) : "—"]) r.insertCell().textContent = v; }
+  $("c1table").replaceChildren(tb);
+  // band returns (5% groups)
+  const eR = [], rR = [];
+  for (let g = 0; g < 20; g++) { const x = g * 5 + 2.5; eR.push([x, irr(b, g * 5, g * 5 + 5, a, false) * 100]); rR.push([x, irr(b, g * 5, g * 5 + 5, a, true) * 100]); }
+  legend("c2leg", [{ name: T("expected"), color: c1 }, { name: T("realised"), color: c2, dash: true }, { name: T("cof_line"), color: css("--text"), dash: true }]);
+  lineChart("c2", { series: [{ name: T("expected"), color: c1, data: eR, dots: true }, { name: T("realised"), color: c2, dash: true, data: rR, dots: true }],
+    xDomain: [0, 100], xTicks: [0, 20, 40, 60, 80, 100], xFmt: (v) => v + "%", tipX: (v) => `${v - 2.5}–${v + 2.5}%`, yFmt: (v) => v.toFixed(0) + "%", tipFmt: (v) => v.toFixed(2) + "%",
+    xLabel: T("band_x"), yLabel: T("ret_y"), hlines: [{ y: state.rate * 100, label: `${T("cof_line")} ${pct(state.rate, 2).replace(/\.?0+%$/, "%")}`, pos: "below-left" }], vlines: [{ x: A }] });
+  // bad rate
+  const xs1 = xs.slice(1);
+  legend("c3leg", [{ name: T("actual"), color: c2 }, { name: T("predicted"), color: c1, dash: true }]);
+  lineChart("c3", { height: 240, series: [{ name: T("actual"), color: c2, data: xs1.map((i) => [i, (bk.bad[i] / bk.n[i]) * 100]) },
+                                          { name: T("predicted"), color: c1, dash: true, data: xs1.map((i) => [i, (bk.pd[i] / bk.n[i]) * 100]) }],
+    xDomain: [0, 100], xTicks: [0, 20, 40, 60, 80, 100], xFmt: (v) => v + "%", yFmt: (v) => v.toFixed(0) + "%", tipFmt: (v) => v.toFixed(1) + "%",
+    xLabel: T("approval_x"), yLabel: T("bad_y"), vlines: [{ x: A }] });
+  state._best = { e: bestE, r: bestR };
+}
+
+// ---------------------------------------------------------------- tab 2: scorecard
+const SC = DATA.scorecard, NEUTRAL = SC.offset / SC.variables.length;
+const scSel = {};
+const varLabel = (v) => (I18N[LANG].vars || {})[v.name] || v.label;
+const binLabel = (b) => (LANG === "ru" && b.label === "Missing" ? "нет данных" : b.label);
+function scoreToPd(s) { return 1 / (1 + Math.exp((s - SC.offset) / SC.factor)); }
+function buildScoreForm() {
+  const f = $("scForm"); f.replaceChildren();
+  SC.variables.forEach((v, vi) => {
+    if (scSel[v.name] === undefined) scSel[v.name] = v.bins.reduce((bi, b, i, arr) => (b.count > arr[bi].count ? i : bi), 0);
+    const row = document.createElement("div"); row.className = "sc-row";
+    const lab = document.createElement("label"); lab.textContent = varLabel(v); lab.htmlFor = "sc_" + vi;
+    const sel = document.createElement("select"); sel.id = "sc_" + vi;
+    v.bins.forEach((b, i) => { const o = document.createElement("option"); o.value = i; o.textContent = binLabel(b); sel.appendChild(o); });
+    sel.value = scSel[v.name];
+    sel.addEventListener("change", () => { scSel[v.name] = +sel.value; state.scVar = vi; renderScore(); });
+    sel.addEventListener("focus", () => { state.scVar = vi; renderScoreBins(); });
+    const bar = document.createElement("div"); bar.className = "bar"; bar.id = "scbar_" + vi;
+    row.append(lab, sel, bar); f.appendChild(row);
+  });
+}
+function renderScore() {
+  let score = 0; const maxDev = 30;
+  SC.variables.forEach((v, vi) => {
+    const p = v.bins[scSel[v.name]].points; score += p;
+    const d = p - NEUTRAL, bar = $("scbar_" + vi); bar.replaceChildren();
+    const mid = document.createElement("div"); mid.className = "mid";
+    const fill = document.createElement("div"); fill.className = "fill"; const w = Math.min(Math.abs(d) / maxDev, 1) * 50;
+    fill.style.width = w + "%"; fill.style.left = d >= 0 ? "50%" : 50 - w + "%"; fill.style.background = d >= 0 ? css("--pos") : css("--neg");
+    const num = document.createElement("div"); num.className = "num"; num.textContent = (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(1);
+    num.style[d >= 0 ? "right" : "left"] = "0";
+    bar.append(fill, mid, num);
+  });
+  const pdv = scoreToPd(score), odds = (1 - pdv) / pdv, P = SC.oot_percentiles;
+  let below = 0; while (below < 100 && P[below + 1] <= score) below++;
+  const frac = below >= 100 ? 100 : below + (score - P[below]) / ((P[below + 1] - P[below]) || 1);
+  const top = 100 - Math.max(0, Math.min(100, frac));
+  const A = state.scAppr ?? 40; $("scApprOut").textContent = A + "%";
+  const cut = P[100 - A];
+  kpi("scKpis", [{ v: score.toFixed(0), l: T("sc_score"), s: T("sc_odds")(odds.toFixed(0)) }, { v: pct(pdv), l: T("sc_pd") },
+                 { v: Math.max(0, Math.min(100, frac)).toFixed(0) + "%", l: T("sc_rank"), s: T("sc_rank_s") }]);
+  const ok = score >= cut, vd = document.createElement("div"); vd.className = "verdict " + (ok ? "ok" : "no"); vd.textContent = ok ? "✓ " + T("sc_ok") : "✕ " + T("sc_no");
+  $("scVerdict").replaceChildren(vd);
+  $("scNote").textContent = T("sc_note")(cut.toFixed(0), A + "%");
+  renderScoreBins();
+}
+function renderScoreBins() {
+  const vi = state.scVar ?? 0, v = SC.variables[vi];
+  $("scBinsSub").textContent = T("sc_bins_sub")(varLabel(v));
+  const host = $("scBins"); host.replaceChildren();
+  const W = Math.max(host.clientWidth, 280), rowH = 22, m = { l: 150, r: 50 }, H = v.bins.length * rowH + 8;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}` }, host);
+  const mx = Math.max(...v.bins.map((b) => b.bad_rate));
+  v.bins.forEach((b, i) => {
+    const y = 4 + i * rowH, w = (b.bad_rate / mx) * (W - m.l - m.r), sel = i === scSel[v.name];
+    el("text", { x: m.l - 8, y: y + 14, "text-anchor": "end", class: sel ? "lbl" : "" }, svg).textContent = binLabel(b);
+    el("rect", { x: m.l, y: y + 3, width: Math.max(w, 1), height: rowH - 8, rx: 2, fill: sel ? css("--s1") : css("--grid") }, svg);
+    el("text", { x: m.l + w + 6, y: y + 14, class: "lbl" }, svg).textContent = pct(b.bad_rate);
+  });
+}
+
+// ---------------------------------------------------------------- tab 3: vintages
+const VQ = Object.keys(DATA.vintages).sort(), vOn = new Set(VQ.filter((q) => q.startsWith("2015") || q === "2013Q4" || q === "2012Q2"));
+const yearColor = (q) => css(["--s1", "--s3", "--s4", "--s2"][+q.slice(0, 4) - 2012]);
+function renderVint() {
+  const chips = $("vChips"); chips.replaceChildren();
+  for (const q of VQ) { const b = document.createElement("button"); b.setAttribute("aria-pressed", vOn.has(q));
+    const i = document.createElement("i"); i.style.borderTopColor = yearColor(q); b.append(i, document.createTextNode(q));
+    b.addEventListener("click", () => { vOn.has(q) ? vOn.delete(q) : vOn.add(q); renderVint(); }); chips.appendChild(b); }
+  const series = VQ.filter((q) => vOn.has(q)).map((q) => ({ name: q, color: yearColor(q), width: q.startsWith("2015") ? 2.2 : 1.6,
+    data: DATA.vintages[q].map((y, i) => [i + 1, y * 100]) }));
+  if (!series.length) { $("vChart").replaceChildren(); return; }
+  lineChart("vChart", { series, height: 380, xFmt: (v) => v, tipX: (v) => `${T("v_x")}: ${v}`, yFmt: (v) => v.toFixed(0) + "%", tipFmt: (v) => v.toFixed(1) + "%",
+    xDomain: [0, 36], xTicks: [0, 6, 12, 18, 24, 30, 36], xLabel: T("v_x"), yLabel: T("v_y"), endLabels: true, sortTip: true });
+}
+
+// ---------------------------------------------------------------- tab 4: roll rates
+const R = DATA.roll;
+const matMul = (v, P) => P[0].map((_, j) => v.reduce((s, vi, i) => s + vi * P[i][j], 0));
+function renderRoll() {
+  const four = state.rollV === 4, P = four ? R.P4 : R.P, names = four ? T("states4") : T("states");
+  document.querySelectorAll("#rollSeg button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.v === state.rollV));
+  const tb = document.createElement("table"); tb.className = "data heat";
+  const hr = tb.insertRow(); hr.appendChild(document.createElement("th"));
+  for (const n of names) { const th = document.createElement("th"); th.textContent = "→ " + n; hr.appendChild(th); }
+  const base = css("--s1");
+  P.forEach((row, i) => { const r = tb.insertRow(); const th = document.createElement("th"); th.textContent = names[i]; r.appendChild(th);
+    row.forEach((p) => { const td = r.insertCell(); td.textContent = pct(p, 1);
+      td.style.background = `color-mix(in srgb, ${base} ${Math.round(p * 85)}%, transparent)`; td.style.color = p > 0.55 ? "#fff" : ""; }); });
+  $("rMatrix").replaceChildren(tb);
+  $("rMatrixNote").textContent = four ? T("r_note4") : T("r_note3");
+  // simulation (3 states, default absorbing)
+  const Pa = R.P.map((row, i) => (i === 2 ? [0, 0, 1] : row));
+  const months = state.rollM ?? 6, lgd = state.rollL ?? R.lgd; $("rmOut").textContent = months; $("rlOut").textContent = pct(lgd, 0);
+  const tot = R.exposure.reduce((a, b) => a + b, 0);
+  const start = { one: [1, 0, 0], late: [0, 1, 0], port: R.exposure.map((e) => e / tot) }[state.rollStart || "one"];
+  const path = [start]; for (let t = 1; t <= 12; t++) path.push(matMul(path[t - 1], Pa));
+  // expected loss on the September portfolio over `months`
+  const reach = [0, 1, 2].map((s) => { let v = [0, 0, 0]; v[s] = 1; for (let t = 0; t < months; t++) v = matMul(v, Pa); return v[2]; });
+  const el6 = R.exposure.reduce((s, e, i) => s + e * reach[i], 0) * lgd / tot;
+  kpi("rKpis", [{ v: pct(path[months][2]), l: T("r_def"), s: (state.rollStart || "one") === "port" ? "" : `${nf(path[months][2] * 1000)} / 1,000` },
+                { v: pct(el6, 2), l: T("r_el"), s: T("r_el_s") }]);
+  const cols = [css("--s1"), css("--s4"), css("--s8")];
+  legend("rleg", T("states").map((n, i) => ({ name: n, color: cols[i] })));
+  lineChart("rChart", { height: 260, series: T("states").map((n, i) => ({ name: n, color: cols[i], dots: true, data: path.map((v, t) => [t, v[i] * 100]) })),
+    xTicks: [0, 2, 4, 6, 8, 10, 12], xFmt: (v) => v, tipX: (v) => `${T("months")}: ${v}`, yFmt: (v) => v.toFixed(0) + "%", tipFmt: (v) => v.toFixed(1) + "%",
+    yDomain: [0, 100], xLabel: T("months"), yLabel: T("r_y"), vlines: [{ x: months }] });
+}
+
+// ---------------------------------------------------------------- tab 5: models
+function renderModels() {
+  const g = META.gini;
+  kpi("mKpis", [{ v: g.challenger[0].toFixed(3), l: T("m_gini")("LightGBM"), s: `${T("m_ci")} [${g.challenger[1]}, ${g.challenger[2]}]` },
+                { v: g.scorecard[0].toFixed(3), l: T("m_gini")(T("scorecard")), s: `${T("m_ci")} [${g.scorecard[1]}, ${g.scorecard[2]}]` },
+                { v: pct(META.bad_rate_oot), l: T("bad_actual") + " 2015" }]);
+  const c1 = css("--s1"), c2 = css("--s2"), tx = css("--text-2");
+  const cal = (m) => DATA.calibration.filter((r) => r.model === m).sort((a, b) => a.decile - b.decile);
+  const mx = Math.max(...DATA.calibration.map((r) => Math.max(r.predicted_pd, r.actual_bad_rate))) * 100 + 2;
+  legend("m1leg", [{ name: "LightGBM", color: c2 }, { name: T("scorecard"), color: c1 }, { name: T("diag"), color: tx, dash: true }]);
+  // calibration: x = predicted, y = actual; each model has its own x values, so tooltips use series-own points
+  lineChart("m1", { height: 300, series: [
+      { name: T("diag"), color: tx, dash: true, width: 1, data: [[0, 0], [mx, mx]], noTip: true },
+      { name: T("scorecard"), color: c1, dots: true, data: cal("scorecard").map((r) => [r.predicted_pd * 100, r.actual_bad_rate * 100]) },
+      { name: "LightGBM", color: c2, dots: true, data: cal("challenger").map((r) => [r.predicted_pd * 100, r.actual_bad_rate * 100]) }],
+    xDomain: [0, mx], yDomain: [0, mx], xFmt: (v) => v.toFixed(0) + "%", tipX: (v) => `${T("predicted")} ${v.toFixed(1)}%`, yFmt: (v) => v.toFixed(0) + "%", tipFmt: (v) => v.toFixed(1) + "%",
+    xLabel: T("m_cal_x"), yLabel: T("m_cal_y") });
+  const S = DATA.stability, q = S.map((r) => r.issue_quarter), xi = q.map((_, i) => i);
+  const ink = css("--text");
+  legend("m2leg", [{ name: T("bad_actual"), color: ink }, { name: T("pd_sc"), color: c1 }, { name: T("pd_lg"), color: c2 }]);
+  lineChart("m2", { height: 300, catX: q, catEvery: 2, series: [
+      { name: T("bad_actual"), color: ink, dots: true, data: xi.map((i) => [i, S[i].bad_rate * 100]) },
+      { name: T("pd_sc"), color: c1, data: xi.map((i) => [i, S[i].mean_pd_scorecard * 100]) },
+      { name: T("pd_lg"), color: c2, data: xi.map((i) => [i, S[i].mean_pd_challenger * 100]) }],
+    yDomain: [10, 16.5], yFmt: (v) => v.toFixed(0) + "%", tipFmt: (v) => v.toFixed(2) + "%", xLabel: T("q_x"), yLabel: T("bad_y"),
+    vlines: [{ x: q.indexOf("2015Q1") - 0.5, label: "2015 →" }] });
+  legend("m3leg", [{ name: T("psi_sc"), color: c1 }, { name: T("psi_lg"), color: c2 }]);
+  lineChart("m3", { height: 220, catX: q, series: [
+      { name: T("psi_sc"), color: c1, dots: true, data: xi.map((i) => [i, S[i].psi_scorecard]) },
+      { name: T("psi_lg"), color: c2, dots: true, data: xi.map((i) => [i, S[i].psi_challenger]) }],
+    yDomain: [0, 0.27], yFmt: (v) => v.toFixed(2), tipFmt: (v) => v.toFixed(4), xLabel: T("q_x"), yLabel: "PSI",
+    hlines: [{ y: 0.1, label: "0.10", color: css("--text-2") }, { y: 0.25, label: "0.25", color: css("--text-2") }] });
+}
+
+// ---------------------------------------------------------------- tab 6: price
+function renderPrice() {
+  document.querySelectorAll("#pModelSeg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.model === state.pModel));
+  const rows = DATA.price.filter((r) => r.model === state.pModel), ramp = [css("--r1"), css("--r2"), css("--r4")];
+  const names = T("terc");
+  legend("pleg", names.map((n, i) => ({ name: n, color: ramp[i] })));
+  lineChart("pChart", { height: 320, series: [1, 2, 3].map((t) => ({ name: names[t - 1], color: ramp[t - 1], dots: true,
+      data: rows.filter((r) => r.rate_tercile === t).sort((a, b) => a.decile - b.decile).map((r) => [r.decile, r.bad_rate * 100]) })),
+    xTicks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], xFmt: (v) => v, tipX: (v) => `${T("p_x")} ${v}`, yFmt: (v) => v.toFixed(0) + "%", tipFmt: (v) => v.toFixed(1) + "%",
+    xLabel: T("p_x"), yLabel: T("bad_y"), sortTip: true });
+  const tb = document.createElement("table"); tb.className = "data";
+  const hr = tb.insertRow(); for (const h of ["", "LightGBM", T("scorecard")]) { const th = document.createElement("th"); th.textContent = h; hr.appendChild(th); }
+  const order = [["dev", "rate_only"], ["dev", "main"], ["dev", "decile_dummies"], ["dev", "year_effects"], ["dev", "within_sub_grade"], ["oot", "main"]];
+  for (const [smp, spec] of order) { const r = tb.insertRow();
+    r.insertCell().textContent = `${T("spec_names")[spec]} · ${T("p_sample")[smp]}`;
+    for (const m of ["challenger", "scorecard"]) { const c = DATA.price_coef.find((x) => x.model === m && x.sample === smp && x.spec === spec);
+      r.insertCell().textContent = `×${c.odds_ratio_per_pp.toFixed(3)} [${c.or_ci_low.toFixed(3)}, ${c.or_ci_high.toFixed(3)}]`; } }
+  $("pCoef").replaceChildren(tb);
+}
+
+// ---------------------------------------------------------------- wiring
+const TABS = ["cutoff", "score", "vint", "roll", "models", "price"];
+const RENDER = { cutoff: renderCutoff, score: () => { buildScoreForm(); renderScore(); }, vint: renderVint, roll: renderRoll, models: renderModels, price: renderPrice };
+let current = (location.hash || "#cutoff").slice(1); if (!TABS.includes(current)) current = "cutoff";
+function applyText() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach((e) => { const v = T(e.dataset.i18n); if (typeof v === "string") e.textContent = v; });
+  document.querySelectorAll("[data-i18n-html]").forEach((e) => { e.innerHTML = T(e.dataset.i18nHtml); });  // trusted static strings
+  const nav = $("tabs"); nav.replaceChildren();
+  TABS.forEach((t, i) => { const b = document.createElement("button"); b.setAttribute("role", "tab"); b.textContent = T("tabs")[i];
+    b.setAttribute("aria-selected", t === current); b.addEventListener("click", () => show(t)); nav.appendChild(b); });
+  const rs = $("rStart"); const cur = state.rollStart || "one"; rs.replaceChildren();
+  for (const [v, k] of [["one", "r_start_1000"], ["late", "r_start_late"], ["port", "r_start_port"]]) { const o = document.createElement("option"); o.value = v; o.textContent = T(k); rs.appendChild(o); }
+  rs.value = cur;
+  document.querySelectorAll("#langSeg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === LANG));
+}
+function show(t) {
+  current = t; history.replaceState(null, "", "#" + t);
+  TABS.forEach((x) => ($("tab-" + x).hidden = x !== t));
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.setAttribute("aria-selected", TABS[i] === t));
+  RENDER[t]();
+}
+function syncModelSeg() { document.querySelectorAll("#modelSeg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.model === state.model)); }
+function init() {
+  $("rate").value = state.rate * 100; $("appr").value = state.appr; $("k").value = state.k; $("lgd").value = state.lgd; $("cost").value = state.cost;
+  $("scAppr").value = 40; $("rm").value = 6; $("rl").value = R.lgd;
+  $("rate").addEventListener("input", (e) => { state.rate = +e.target.value / 100; renderCutoff(); });
+  $("appr").addEventListener("input", (e) => { state.appr = +e.target.value; renderCutoff(); });
+  $("k").addEventListener("input", (e) => { state.k = +e.target.value; renderCutoff(); });
+  $("lgd").addEventListener("input", (e) => { state.lgd = +e.target.value; renderCutoff(); });
+  $("cost").addEventListener("input", (e) => { state.cost = +e.target.value; renderCutoff(); });
+  $("reset").addEventListener("click", () => { Object.assign(state, { k: 1, lgd: META.base.lgd, cost: META.base.cost });
+    $("k").value = 1; $("lgd").value = state.lgd; $("cost").value = state.cost; renderCutoff(); });
+  $("toBestReal").addEventListener("click", () => { state.appr = state._best.r; $("appr").value = state.appr; renderCutoff(); });
+  $("toBestExp").addEventListener("click", () => { state.appr = state._best.e; $("appr").value = state.appr; renderCutoff(); });
+  document.querySelectorAll("#modelSeg button").forEach((b) => b.addEventListener("click", () => { state.model = b.dataset.model; syncModelSeg(); renderCutoff(); }));
+  document.querySelectorAll("#pModelSeg button").forEach((b) => b.addEventListener("click", () => { state.pModel = b.dataset.model; renderPrice(); }));
+  document.querySelectorAll("#rollSeg button").forEach((b) => b.addEventListener("click", () => { state.rollV = +b.dataset.v; renderRoll(); }));
+  $("scAppr").addEventListener("input", (e) => { state.scAppr = +e.target.value; renderScore(); });
+  $("rm").addEventListener("input", (e) => { state.rollM = +e.target.value; renderRoll(); });
+  $("rl").addEventListener("input", (e) => { state.rollL = +e.target.value; renderRoll(); });
+  $("rStart").addEventListener("change", (e) => { state.rollStart = e.target.value; renderRoll(); });
+  document.querySelectorAll("#langSeg button").forEach((b) => b.addEventListener("click", () => { LANG = b.dataset.lang; applyText(); show(current); }));
+  const themeBtns = document.querySelectorAll("#themeSeg button");
+  const setTheme = (t) => { if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
+    themeBtns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.themeSet === t)); RENDER[current](); };
+  themeBtns.forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.themeSet)));
+  const t0 = QS.get("theme"); if (t0 === "light" || t0 === "dark") document.documentElement.setAttribute("data-theme", t0);
+  themeBtns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.themeSet === (t0 === "light" || t0 === "dark" ? t0 : "auto")));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => RENDER[current]());
+  let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => RENDER[current](), 150); });
+  syncModelSeg(); applyText(); show(current);
+}
+init();
+</script>
+</body>
+</html>

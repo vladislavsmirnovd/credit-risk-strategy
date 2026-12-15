@@ -18,6 +18,7 @@ STAGES = [
     ("stability", "src.stability", "run_stability"),
     ("npv", "src.npv", "run_npv"),
     ("adverse_selection", "src.adverse_selection", "run_adverse_selection"),
+    ("dashboard", "src.dashboard", "run_dashboard"),
 ]
 
 
