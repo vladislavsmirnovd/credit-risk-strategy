@@ -50,7 +50,7 @@ own expectations are too generous because risk rose in 2015 after it was fitted;
 
 ---
 
-## Try it: interactive dashboard
+## Interactive dashboard
 
 <p align="center">
   <a href="https://vladislavsmirnovd.github.io/credit-risk-strategy/"><b>▶ Open the live dashboard</b></a> · runs in the browser, no install · English / Русский · light / dark
